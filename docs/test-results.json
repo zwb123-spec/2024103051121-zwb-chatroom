@@ -1,5 +1,5 @@
 {
-  "executed_at": "2026-12-07 10:11:25",
+  "executed_at": "2026-12-07 10:16:36",
   "results": [
     {
       "case": "F1 昵称登录",
@@ -34,7 +34,7 @@
     {
       "case": "F6 历史翻页",
       "requirement": "每页 20 条，可向前翻，到最早一页有明确提示，不重不漏",
-      "actual": "共翻 3 页、58 条，无重复=True，最后一页 has_more=False",
+      "actual": "共翻 4 页、64 条，无重复=True，最后一页 has_more=False",
       "passed": true
     },
     {
@@ -52,13 +52,13 @@
     {
       "case": "N2 响应时间",
       "requirement": "发送接口 P95 ≤ 100ms，且不随历史量增长",
-      "actual": "约 384 条时 P95=17.91ms；1007 条时 P95=17.25ms",
+      "actual": "约 384 条时 P95=17.68ms；1019 条时 P95=17.92ms",
       "passed": true
     },
     {
       "case": "N3 落地时延",
       "requirement": "消息从发送到出现在 MySQL 不超过 3 秒",
-      "actual": "抽样 300 条：P50=110.0ms，P95=202.0ms",
+      "actual": "抽样 300 条：P50=118.0ms，P95=188.0ms",
       "passed": true
     },
     {
@@ -69,11 +69,11 @@
     }
   ],
   "metrics": {
-    "n2_send_p95_early_ms": 17.91,
-    "n2_send_p95_after_1000_ms": 17.25,
-    "message_total_for_n2": 1007,
-    "n3_archive_lag_p50_ms": 110,
-    "n3_archive_lag_p95_ms": 202,
+    "n2_send_p95_early_ms": 17.68,
+    "n2_send_p95_after_1000_ms": 17.92,
+    "message_total_for_n2": 1019,
+    "n3_archive_lag_p50_ms": 118,
+    "n3_archive_lag_p95_ms": 188,
     "n4_rebuild_diff": 0,
     "n4_hot_rebuilt": 200,
     "n4_nickname_rebuilt": 16

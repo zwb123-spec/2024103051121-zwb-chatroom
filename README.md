@@ -167,11 +167,11 @@ python scripts/rebuild_redis.py
 | F3 | 造 30 条后首屏显示 20 条 | 返回 20 条，字段完整 |
 | F4 | 重复内容被拒并提示剩余秒数；≤500 字 | 首次 201，重复 429（剩余 120s），501 字 400 |
 | F5 | 在线进出正确，10 分钟无活动离线 | 双人在线、登出消失、超时清理均通过 |
-| F6 | 连续翻页不重不漏，到最早页有提示 | 3 页 58 条，无重复，末页 `has_more=false` |
+| F6 | 连续翻页不重不漏，到最早页有提示 | 4 页 64 条，无重复，末页 `has_more=false` |
 | F7 | 热窗口 ≤200，更早消息可从 MySQL 查 | 热窗口 200 条，MySQL 376 条，存在更早历史 |
 | N1 | 10 线程 × 10 轮：昵称唯一、限流准确 | 昵称 10/10 轮仅 1 人成功；限流 10/10 轮仅 1 次成功 |
-| N2 | 发送 P95 ≤100ms，不随历史量增长 | 384 条时 17.91ms；1007 条时 17.25ms |
-| N3 | 发送到落 MySQL ≤3s | 抽样 300 条：P50=110ms，P95=202ms |
+| N2 | 发送 P95 ≤100ms，不随历史量增长 | 384 条时 17.68ms；1019 条时 17.92ms |
+| N3 | 发送到落 MySQL ≤3s | 抽样 300 条：P50=118ms，P95=188ms |
 | N4 | 清空 Redis 重建后差异为 0 | 差异 0，热窗口 200 条，昵称 16 个 |
 
 ## 8. Trae 使用说明与过程证据
@@ -201,14 +201,22 @@ python scripts/rebuild_redis.py
 - 推送使用 GitHub 个人访问令牌（PAT），令牌不得写入仓库；
 - 已验证 `.gitignore` 忽略 `venv/`、`.env`、`__pycache__/`、日志与 `*.rdb`。
 
+本地仓库已初始化并包含 9 次以上有意义提交，只需关联远程仓库并推送：
+
 ```bash
-# 初始化并关联远程仓库（把 URL 换成自己的仓库）
-git init
-git add .
-git commit -m "feat: 初始化聊天室项目"
-git branch -M main
+# 先把提交作者改成本人信息（可选，但建议）
+git config user.name "你的姓名"
+git config user.email "你的GitHub邮箱"
+
 git remote add origin https://github.com/<你的账号>/<班级-学号-姓名-chatroom>.git
+git branch -M main
 git push -u origin main
+```
+
+若需要把已有提交的作者统一改为本人，可执行：
+
+```bash
+git rebase --root --exec "git commit --amend --no-edit --reset-author"
 ```
 
 ## 10. 设计说明与注意事项
