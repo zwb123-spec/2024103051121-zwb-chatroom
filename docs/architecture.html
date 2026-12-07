@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>整体架构图</title>
+<style>
+  body { font-family: "Microsoft YaHei", Arial, sans-serif; max-width: 1000px; margin: 40px auto; padding: 0 20px; }
+  h1 { color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 10px; }
+  h2 { color: #34495e; margin-top: 30px; }
+  .mermaid { background: #fafafa; border-radius: 8px; padding: 20px; margin: 20px 0; border: 1px solid #e0e0e0; }
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 14px; }
+  th, td { border: 1px solid #ddd; padding: 10px 12px; text-align: left; }
+  th { background: #3498db; color: white; }
+  tr:nth-child(even) { background: #f9f9f9; }
+  .legend { background: #fff9e6; border-left: 4px solid #f39c12; padding: 12px 16px; margin: 20px 0; border-radius: 4px; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({ startOnLoad: true, theme: 'base', themeVariables: { primaryColor: '#e8f4fc', primaryTextColor: '#2c3e50', primaryBorderColor: '#3498db', lineColor: '#34495e', secondaryColor: '#e8f8f5', tertiaryColor: '#fdf2e9' }});</script>
+</head>
+<body>
+
+<h1>🏨 酒店卡口聊天室 — 整体架构图</h1>
+
+<div class="legend">
+  <strong>技术栈：</strong>Flask + Redis 5.0 + MySQL 8.0 &nbsp;|&nbsp;
+  <strong>架构类型：</strong>分层单体 + 旁路缓存 + 热冷分层 &nbsp;|&nbsp;
+  <strong>模式：</strong>读写分离（实时走 Redis，历史走 MySQL）
+</div>
+
+<h2>一、总体架构</h2>
+
+<div class="mermaid">
+flowchart TB
+    B[🌐 浏览器<br/>Jinja2 页面 + 轮询] --> V[📋 视图层<br/>Flask Blueprint<br/>只做参数收集/页面渲染]
+    V --> S1[⚡ 实时服务层<br/>登录/会话/在线/限流/热消息]
+    V --> S2[📊 持久服务层<br/>账号/历史分页/审计]
+    S1 --> R[🔴 Redis 热区<br/>会话·最近200条·在线·限流·待归档队列]
+    S2 --> M[🟢 MySQL 冷区<br/>accounts·messages·audit_logs]
+    R -->|写后异步 批量归档| W[🔄 归档 Worker<br/>RPOPLPUSH认领·INSERT IGNORE幂等·可重试]
+    W --> M
+    M -->|重建脚本| R
+
+    style B fill:#e8f4fc,stroke:#3498db,stroke-width:2px
+    style V fill:#fff3cd,stroke:#ffc107,stroke-width:2px
+    style S1 fill:#d4edda,stroke:#28a745,stroke-width:2px
+    style S2 fill:#d4edda,stroke:#28a745,stroke-width:2px
+    style R fill:#f8d7da,stroke:#dc3545,stroke-width:2px
+    style M fill:#d1ecf1,stroke:#17a2b8,stroke-width:2px
+    style W fill:#e2d9f3,stroke:#6f42c1,stroke-width:2px
+</div>
+
+<h2>二、分层职责</h2>
+
+<table>
+<tr><th>层 / 组件</th><th>职责</th><th>禁止事项</th><th>对应代码</th></tr>
+<tr><td>📋 视图层</td><td>页面渲染、Cookie 下发/读取、表单校验提示</td><td>不直连 Redis / MySQL</td><td><code>src/web/views.py</code></td></tr>
+<tr><td>⚡ 实时服务层</td><td>昵称占位、令牌签发校验、热消息读写、刷屏判定、在线集合</td><td>不落库、不做历史分页</td><td><code>auth_service.py</code>, <code>chat_service.py</code></td></tr>
+<tr><td>📊 持久服务层</td><td>账号落库、历史分页查询、登录审计</td><td>不参与毫秒级限流判定</td><td><code>repository/*.py</code></td></tr>
+<tr><td>🔄 归档机制</td><td>Redis → MySQL 批量幂等写入</td><td>不修改热窗口</td><td><code>worker/archiver.py</code></td></tr>
+<tr><td>🔴 Redis 热区</td><td>当前会话、最近200条、在线、限流标记</td><td>不作唯一数据源</td><td><code>src/infra/keys.py</code></td></tr>
+<tr><td>🟢 MySQL 冷区</td><td>历史消息、账号、审计日志</td><td>不承担实时判定</td><td><code>sql/schema.sql</code></td></tr>
+</table>
+
+<h2>三、核心数据流向</h2>
+
+<div class="mermaid">
+flowchart LR
+    subgraph 登录流程
+    A1[POST /login] --> A2[SADD 昵称原子占位]
+    A2 --> A3[SET NX EX 单点会话令牌]
+    A3 --> A4[(Redis 写)]
+    A4 --> A5[MySQL INSERT IGNORE 账号]
+    end
+
+    subgraph 发送消息
+    B1[POST /api/messages] --> B2[SET NX EX 120 秒限流]
+    B2 --> B3[INCR seq 分配序号]
+    B3 --> B4[LPUSH chat:hot + LTRIM + LPUSH pending]
+    B4 --> B5[立即返回 201]
+    B4 --> B6[🔄 Worker 批量 INSERT IGNORE]
+    end
+
+    subgraph 读消息
+    C1[GET /api/messages] --> C2[LRANGE chat:hot]
+    C3[GET /api/history] --> C4[(MySQL WHERE seq < ?)]
+    end
+</div>
+
+<h2>四、数据库 ER 图</h2>
+
+<div class="mermaid">
+erDiagram
+    accounts ||..o{ messages : "昵称逻辑关联（不建外键）"
+    accounts {
+        varchar nickname PK
+        datetime created_at
+        datetime last_login_at
+        tinyint status
+    }
+    messages {
+        bigint id PK
+        char idempotency_key UK
+        varchar nickname
+        varchar content
+        bigint seq UK
+        datetime sent_at
+        datetime archived_at
+    }
+    audit_logs {
+        bigint id PK
+        varchar nickname
+        varchar action
+        varchar ip
+        datetime created_at
+    }
+</div>
+
+<h2>五、Redis Key 热区一览</h2>
+
+<table>
+<tr><th>Key</th><th>类型</th><th>用途</th><th>过期策略</th></tr>
+<tr><td><code>chat:nicknames</code></td><td>SET</td><td>昵称原子去重</td><td>不过期，可从 accounts 重建</td></tr>
+<tr><td><code>chat:session:&lt;昵称&gt;</code></td><td>STRING</td><td>单点会话（SET NX）</td><td>1800s 滑动续期</td></tr>
+<tr><td><code>chat:hot</code></td><td>LIST</td><td>最近 200 条消息</td><td>LTRIM 控长，不过期</td></tr>
+<tr><td><code>chat:pending</code></td><td>LIST</td><td>待归档队列</td><td>落库后消费</td></tr>
+<tr><td><code>chat:online</code></td><td>SET</td><td>在线成员集合</td><td>30s 清理线程</td></tr>
+<tr><td><code>chat:active</code></td><td>HASH</td><td>昵称 → 活跃时间戳</td><td>同上</td></tr>
+<tr><td><code>chat:flood:&lt;昵称&gt;:&lt;指纹&gt;</code></td><td>STRING</td><td>120 秒重复限流</td><td>120 秒自动过期</td></tr>
+<tr><td><code>chat:seq</code></td><td>STRING</td><td>全局序号计数器</td><td>可对齐 MAX(seq)</td></tr>
+</table>
+
+<h2>六、故障降级策略</h2>
+
+<div class="mermaid">
+flowchart TD
+    FAULT{数据库故障?}
+    FAULT -->|MySQL 掉了| DEGRADE1[登录放行<br/>发送正常<br/>历史 503<br/>归档重试]
+    FAULT -->|Redis 清空| DEGRADE2[会话失效需重登<br/>热窗口丢失<br/>重建脚本恢复]
+    FAULT -->|Redis 不可用| DEGRADE3[全站 503<br/>实时层是入口]
+    RECOVER[恢复服务]
+    DEGRADE1 --> RECOVER
+    DEGRADE2 --> RECOVER
+    DEGRADE3 --> RECOVER
+    RECOVER --> RECONCILE[对账脚本<br/>差异=0 ✅]
+</div>
+
+<div class="legend">
+  <strong>核心思想：</strong>Redis 是<strong>可重建的加速层</strong>，MySQL 是<strong>不可替代的事实层</strong>。热冷分层 + 写后异步 + 故障降级，保证聊天永不卡壳。
+</div>
+
+</body>
+</html>
