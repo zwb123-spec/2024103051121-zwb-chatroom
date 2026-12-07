@@ -9,7 +9,8 @@ bp = Blueprint("web", __name__)
 
 @bp.get("/")
 def index():
-    return redirect(url_for("web.chat") if current_nickname() else url_for("web.login"))
+    target = "web.chat" if current_nickname() else "web.login"
+    return redirect(url_for(target))
 
 
 @bp.route("/login", methods=["GET", "POST"])
@@ -89,7 +90,8 @@ def api_send_message():
     data = request.get_json(silent=True) or {}
     content = data.get("content", request.form.get("content", ""))
     message = container.chat.send(g.nickname, content)
-    return jsonify({"message": message, "degraded": container.status.mysql_degraded()}), 201
+    payload = {"message": message, "degraded": container.status.mysql_degraded()}
+    return jsonify(payload), 201
 
 
 @bp.get("/api/history")
@@ -117,5 +119,10 @@ def healthz():
     except Exception:
         redis_ok = False
     mysql_ok = container.mysql_pool.ping()
-    payload = {"redis": redis_ok, "mysql": mysql_ok, "degraded": container.status.mysql_degraded()}
-    return jsonify(payload), 200 if redis_ok else 503
+    payload = {
+        "redis": redis_ok,
+        "mysql": mysql_ok,
+        "degraded": container.status.mysql_degraded(),
+    }
+    status = 200 if redis_ok else 503
+    return jsonify(payload), status

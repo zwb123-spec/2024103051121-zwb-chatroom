@@ -74,7 +74,10 @@ class AuthService:
         # 账号落库失败不阻断登录：Redis 内存中仍可聊天，页面提示降级；
         # 昵称写入待补写集合，MySQL 恢复后由后台线程补写，保证最终一致。
         self._persist_account(nickname)
-        self._safe_db(lambda: self._audits.add(nickname, "login", ip or "", datetime.now()), "登录审计")
+        self._safe_db(
+            lambda: self._audits.add(nickname, "login", ip or "", datetime.now()),
+            "登录审计",
+        )
         return token, nickname
 
     def verify(self, token: Optional[str]) -> Optional[str]:
@@ -116,7 +119,10 @@ class AuthService:
             pipe.execute()
         except redis.RedisError as exc:
             raise RedisUnavailable("实时缓存暂不可用，请稍后重试") from exc
-        self._safe_db(lambda: self._audits.add(nickname, "logout", ip or "", datetime.now()), "登出审计")
+        self._safe_db(
+            lambda: self._audits.add(nickname, "logout", ip or "", datetime.now()),
+            "登出审计",
+        )
         return nickname
 
     def repair_pending_accounts(self) -> int:
@@ -128,8 +134,7 @@ class AuthService:
         repaired = 0
         for nickname in pending:
             try:
-                self._accounts.upsert_login(nickname, datetime.now())
-                self._redis.srem(keys.PENDING_ACCOUNTS, nickname)
+                self._upsert_account(nickname)
                 repaired += 1
             except Exception:
                 logger.exception("补写账号失败：%s", nickname)
@@ -154,8 +159,7 @@ class AuthService:
         fixed = 0
         for nickname in missing:
             try:
-                self._accounts.upsert_login(nickname, datetime.now())
-                self._redis.srem(keys.PENDING_ACCOUNTS, nickname)
+                self._upsert_account(nickname)
                 fixed += 1
             except Exception:
                 logger.exception("全量核对补写账号失败：%s", nickname)
@@ -166,11 +170,15 @@ class AuthService:
             logger.info("启动核对：补写 %d 个仅在 Redis 中占用的昵称", fixed)
         return fixed
 
+    def _upsert_account(self, nickname: str) -> None:
+        """写入权威账号，成功后清除待补写标记。"""
+        self._accounts.upsert_login(nickname, datetime.now())
+        self._redis.srem(keys.PENDING_ACCOUNTS, nickname)
+
     def _persist_account(self, nickname: str) -> None:
         """优先写 MySQL 权威账号；故障时保留 Redis 会话并登记后续补偿。"""
         try:
-            self._accounts.upsert_login(nickname, datetime.now())
-            self._redis.srem(keys.PENDING_ACCOUNTS, nickname)
+            self._upsert_account(nickname)
             self._status.mark_mysql_ok()
         except Exception:
             logger.exception("账号落库失败，加入待补写集合：%s", nickname)

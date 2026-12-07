@@ -73,11 +73,11 @@ class Archiver:
         while not self._stop.is_set():
             try:
                 archived = self._archive_locked()
-                if archived:
-                    self._status.mark_mysql_ok()
-                else:
+                if not archived:
                     # 队列为空：短暂休眠后重试，避免空转，也不在等待期间占用归档锁
                     self._stop.wait(0.2)
+                    continue
+                self._status.mark_mysql_ok()
             except redis.RedisError:
                 logger.exception("归档 Worker 访问 Redis 失败，1 秒后重试")
                 time.sleep(1)
@@ -96,9 +96,7 @@ class Archiver:
     def _locked(self, timeout: float = 15.0):
         """用 SET NX EX 抢锁；释放前由 Lua 校验令牌，避免误删其他 Worker 的锁。"""
         deadline = time.time() + timeout
-        while True:
-            if self._redis.set(_LOCK_KEY, self._lock_token, nx=True, ex=30):
-                break
+        while not self._redis.set(_LOCK_KEY, self._lock_token, nx=True, ex=30):
             if time.time() >= deadline:
                 raise TimeoutError("归档锁获取超时")
             time.sleep(0.05)

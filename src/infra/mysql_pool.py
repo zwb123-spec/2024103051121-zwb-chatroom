@@ -6,9 +6,8 @@
 - 事务边界由调用方通过 ``connection()`` / ``cursor()`` 控制，异常自动回滚。
 """
 import queue
-import threading
 from contextlib import contextmanager
-from typing import Iterator, Optional
+from typing import Iterator
 
 import pymysql
 from pymysql.connections import Connection
@@ -17,22 +16,29 @@ from pymysql.cursors import DictCursor
 from src.config import Settings
 
 
+def _close_quietly(conn: Connection) -> None:
+    """关闭连接并忽略二次异常，避免影响原有处理流程。"""
+    try:
+        conn.close()
+    except Exception:
+        pass
+
+
 class MySQLPool:
     """复用权威数据库连接，并把事务提交、回滚与连接归还集中管理。"""
 
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
         self._pool: "queue.LifoQueue[Connection]" = queue.LifoQueue(maxsize=settings.mysql_pool_size)
-        self._lock = threading.Lock()
 
     def _new_connection(self) -> Connection:
-        s = self._settings
+        settings = self._settings
         return pymysql.connect(
-            host=s.mysql_host,
-            port=s.mysql_port,
-            user=s.mysql_user,
-            password=s.mysql_password,
-            database=s.mysql_db,
+            host=settings.mysql_host,
+            port=settings.mysql_port,
+            user=settings.mysql_user,
+            password=settings.mysql_password,
+            database=settings.mysql_db,
             charset="utf8mb4",
             cursorclass=DictCursor,
             autocommit=False,
@@ -42,28 +48,21 @@ class MySQLPool:
         )
 
     def _acquire(self) -> Connection:
-        conn: Optional[Connection] = None
         try:
             conn = self._pool.get_nowait()
         except queue.Empty:
-            conn = None
-        if conn is not None:
-            try:
-                conn.ping(reconnect=True)
-                return conn
-            except Exception:
-                try:
-                    conn.close()
-                except Exception:
-                    pass
-        return self._new_connection()
+            return self._new_connection()
+
+        try:
+            conn.ping(reconnect=True)
+            return conn
+        except Exception:
+            _close_quietly(conn)
+            return self._new_connection()
 
     def _release(self, conn: Connection, broken: bool) -> None:
         if broken or not conn.open:
-            try:
-                conn.close()
-            except Exception:
-                pass
+            _close_quietly(conn)
             try:
                 conn = self._new_connection()
             except Exception:
@@ -72,10 +71,7 @@ class MySQLPool:
         try:
             self._pool.put_nowait(conn)
         except queue.Full:
-            try:
-                conn.close()
-            except Exception:
-                pass
+            _close_quietly(conn)
 
     @contextmanager
     def connection(self) -> Iterator[Connection]:

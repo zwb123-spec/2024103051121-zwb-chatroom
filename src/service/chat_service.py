@@ -70,7 +70,7 @@ class ChatService:
         except redis.RedisError as exc:
             raise RedisUnavailable("实时缓存暂不可用，消息未发送") from exc
         if not allowed:
-            raise FloodLimited(ttl if ttl > 0 else 1)
+            raise FloodLimited(max(ttl, 1))
 
         message = {
             "key": uuid.uuid4().hex,
@@ -97,13 +97,13 @@ class ChatService:
         size = limit or self._settings.first_screen
         size = max(1, min(size, self._settings.hot_window))
         try:
-            raw = self._redis.lrange(keys.HOT, 0, size - 1)
-            if not raw:
+            raw_messages = self._redis.lrange(keys.HOT, 0, size - 1)
+            if not raw_messages:
                 self._backfill()
-                raw = self._redis.lrange(keys.HOT, 0, size - 1)
+                raw_messages = self._redis.lrange(keys.HOT, 0, size - 1)
         except redis.RedisError as exc:
             raise RedisUnavailable("实时缓存暂不可用") from exc
-        return [json.loads(item) for item in raw]
+        return [json.loads(item) for item in raw_messages]
 
     def hot_size(self) -> int:
         try:
@@ -123,7 +123,9 @@ class ChatService:
             return 0
         # DB 按 seq 倒序返回（最新在前），RPUSH 后列表头部仍是最新一条
         payloads = [json.dumps(_row_to_message(row), ensure_ascii=False) for row in rows]
+        script_args = [len(payloads), *payloads]
         try:
-            return int(self._backfill_script(keys=[keys.HOT, keys.PENDING], args=[len(payloads), *payloads]))
+            result = self._backfill_script(keys=[keys.HOT, keys.PENDING], args=script_args)
+            return int(result)
         except redis.RedisError:
             return 0

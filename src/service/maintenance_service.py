@@ -57,7 +57,8 @@ class MaintenanceService:
         pipe = self._redis.pipeline(transaction=True)
         pipe.delete(keys.NICKNAMES)
         for start in range(0, len(nicknames), 500):
-            pipe.sadd(keys.NICKNAMES, *nicknames[start : start + 500])
+            batch = nicknames[start : start + 500]
+            pipe.sadd(keys.NICKNAMES, *batch)
         pipe.execute()
 
         rows = self._messages.latest(self._settings.hot_window)
@@ -65,7 +66,8 @@ class MaintenanceService:
         pipe.delete(keys.HOT)
         # rows 已是 seq 倒序；RPUSH 后表头为最新一条，与正常写入路径（LPUSH）一致
         for row in rows:
-            pipe.rpush(keys.HOT, json.dumps(_row_to_message(row), ensure_ascii=False))
+            payload = json.dumps(_row_to_message(row), ensure_ascii=False)
+            pipe.rpush(keys.HOT, payload)
         pipe.execute()
 
         self._redis.set(keys.SEQ, self._messages.max_seq())
@@ -79,16 +81,17 @@ class MaintenanceService:
         db_nicknames = set(self._accounts.all_nicknames())
         redis_nicknames = set(self._redis.smembers(keys.NICKNAMES))
 
-        hot_raw = self._redis.lrange(keys.HOT, 0, -1)
-        hot_messages = [json.loads(item) for item in hot_raw]
+        raw_hot_messages = self._redis.lrange(keys.HOT, 0, -1)
+        hot_messages = [json.loads(item) for item in raw_hot_messages]
         db_rows = self._messages.latest(self._settings.hot_window)
 
-        redis_keys = [m["key"] for m in hot_messages]
+        redis_keys = [message["key"] for message in hot_messages]
         db_keys = [row["idempotency_key"] for row in db_rows]
         redis_key_set = set(redis_keys)
+        db_key_set = set(db_keys)
 
-        only_in_db = [k for k in db_keys if k not in redis_key_set]
-        only_in_redis = [k for k in redis_keys if k not in set(db_keys)]
+        only_in_db = [key for key in db_keys if key not in redis_key_set]
+        only_in_redis = [key for key in redis_keys if key not in db_key_set]
         pending_backlog = int(self._redis.llen(keys.PENDING))
         processing_backlog = int(self._redis.llen(keys.PROCESSING))
 
