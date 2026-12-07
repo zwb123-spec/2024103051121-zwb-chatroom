@@ -37,3 +37,6 @@ SEQ = f"{PREFIX}:seq"
 
 # 11. MySQL 降级告警标记（STRING）：短 TTL，页面据此显示降级提示
 ALERT_MYSQL = f"{PREFIX}:alert:mysql"
+
+# 12. 待补写账号集合（SET）：MySQL 不可用时登录成功的昵称，恢复后由补偿线程补写
+PENDING_ACCOUNTS = f"{PREFIX}:pending:accounts"

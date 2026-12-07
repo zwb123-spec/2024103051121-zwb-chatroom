@@ -13,6 +13,7 @@ from src.service.history_service import HistoryService
 from src.service.maintenance_service import MaintenanceService
 from src.service.presence_service import PresenceService
 from src.service.status_service import StatusService
+from src.worker.account_repair import AccountRepairWorker
 from src.worker.archiver import Archiver
 from src.worker.presence_cleaner import PresenceCleaner
 
@@ -41,12 +42,15 @@ class Container:
             self.redis, self.accounts, self.messages, self.archiver, settings
         )
         self.presence_cleaner = PresenceCleaner(self.presence)
+        self.account_repair = AccountRepairWorker(self.auth)
 
     def start_workers(self) -> None:
         self.archiver.start()
         self.presence_cleaner.start()
-        logger.info("归档 Worker 与在线清理线程已启动")
+        self.account_repair.start()
+        logger.info("归档 Worker、在线清理与账号补偿线程已启动")
 
     def stop_workers(self) -> None:
         self.archiver.stop()
         self.presence_cleaner.stop()
+        self.account_repair.stop()

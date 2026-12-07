@@ -44,6 +44,11 @@ class MaintenanceService:
 
     def rebuild(self) -> Dict:
         """从 MySQL 重建 Redis 的昵称集合、热消息窗口与序号计数器，然后对账。"""
+        # 先把降级期间只在 Redis 中登录的昵称补写进权威库，再开始重建
+        for nickname in self._redis.smembers(keys.PENDING_ACCOUNTS):
+            self._accounts.upsert_login(nickname, datetime.now())
+            self._redis.srem(keys.PENDING_ACCOUNTS, nickname)
+
         archived = self.drain_archive()
 
         nicknames: List[str] = self._accounts.all_nicknames()
