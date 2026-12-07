@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ status }} · 酒店卡口聊天室{% endblock %}
+{% block body %}
+<div class="login-wrap">
+  <div class="login-card">
+    <div class="brand brand-lg">
+      <span class="logo">!</span>
+      <div>
+        <h1>{{ status }}</h1>
+        <p>{{ message }}</p>
+      </div>
+    </div>
+    <a class="primary link-btn" href="{{ url_for('web.chat') }}">返回聊天室</a>
+  </div>
+</div>
+{% endblock %}

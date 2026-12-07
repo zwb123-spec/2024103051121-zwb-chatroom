@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}聊天室 · 酒店卡口聊天室{% endblock %}
+{% block body %}
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">#</span>
+      <div>
+        <h1>酒店卡口聊天室</h1>
+        <p>Redis 热窗口 · MySQL 冷归档</p>
+      </div>
+    </div>
+    <div class="me">
+      <span class="avatar">{{ nickname[0]|upper }}</span>
+      <span class="me-name">{{ nickname }}</span>
+      <form method="post" action="{{ url_for('web.logout') }}">
+        <button type="submit" class="ghost">退出</button>
+      </form>
+    </div>
+  </header>
+
+  <div id="degrade-banner" class="banner {% if not degraded %}hidden{% endif %}">
+    MySQL 暂不可用：历史消息与归档会延迟，实时聊天不受影响。
+  </div>
+
+  <main class="main">
+    <section class="chat-panel">
+      <div class="chat-head">
+        <h2>公共聊天室</h2>
+        <span id="online-count">在线 {{ online.count }} 人</span>
+      </div>
+
+      <div id="message-list" class="message-list"></div>
+      <div id="history-hint" class="history-hint hidden">已经到最早一页了</div>
+
+      <button id="load-older" type="button" class="load-older">加载更早的消息</button>
+
+      <div id="error-toast" class="toast hidden"></div>
+
+      <form id="send-form" class="composer">
+        <textarea id="content" rows="1" maxlength="500" placeholder="说点什么……（Enter 发送，Shift+Enter 换行）"></textarea>
+        <div class="composer-bar">
+          <span id="counter">0/500</span>
+          <button type="submit" id="send-btn">发送</button>
+        </div>
+      </form>
+    </section>
+
+    <aside class="side-panel">
+      <h2>在线用户 <span id="online-badge">{{ online.count }}</span></h2>
+      <ul id="online-list" class="online-list">
+        {% for user in online.users %}
+        <li><span class="avatar">{{ user[0]|upper }}</span><span>{{ user }}</span></li>
+        {% endfor %}
+      </ul>
+      <div class="side-note">
+        <h3>架构小贴士</h3>
+        <p>最近 200 条消息在 Redis 热窗口，更早的消息翻页读取 MySQL；热窗口被清空时自动从 MySQL 回填。</p>
+        <p>相同内容 120 秒内不能重复发送，判定由一条 <code>SET NX EX</code> 完成。</p>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script id="initial-data" type="application/json">{{ {"messages": messages, "online": online, "degraded": degraded, "nickname": nickname}|tojson }}</script>
+<script src="{{ url_for('static', filename='chat.js') }}"></script>
+{% endblock %}
