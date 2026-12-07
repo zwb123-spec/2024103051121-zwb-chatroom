@@ -190,7 +190,7 @@ python scripts/rebuild_redis.py
 - [x] Trae 内置终端：`git log --oneline -12` 与提交记录（截图时为 12 次，已采集：[01-trae-terminal.png](docs/evidence/01-trae-terminal.png)）；
 - [ ] Trae 内置终端：`e2e_acceptance.py` 11/11 通过的截图；
 - [ ] Trae 源代码管理面板：提交记录（不少于 6 次）截图；
-- [ ] GitHub 仓库首页与提交列表截图；
+- [x] GitHub 仓库首页与提交列表截图（已推送至 [2024103051121-zwb-chatroom](https://github.com/zwb123-spec/2024103051121-zwb-chatroom)，见 [02-github-repo.png](docs/evidence/02-github-repo.png)、[03-github-commits.png](docs/evidence/03-github-commits.png)）；
 - [ ] 把报错交给 Trae AI 分析并修复的对话记录截图；
 - [ ] 答辩现场双窗口演示：两个昵称在线、发送消息、重复发送被拒、登出后在线人数减少。
 

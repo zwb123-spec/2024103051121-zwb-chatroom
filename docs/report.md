@@ -33,10 +33,10 @@
 
 | 编号 | 要求 | 完成情况 |
 | --- | --- | --- |
-| D1 | GitHub 仓库、README、.gitignore、≥6 次提交 | 本地 Git 仓库已生成 10 次以上有意义提交，README/.gitignore 齐全，待关联本人 GitHub 推送 |
+| D1 | GitHub 仓库、README、.gitignore、≥6 次提交 | 已推送至 https://github.com/zwb123-spec/2024103051121-zwb-chatroom ；本地与远程 `main` 一致，13 次有意义提交，README/.gitignore 齐全 |
 | D2 | 建库建表脚本可直接执行 | `sql/schema.sql` + `scripts/init_db.py` |
 | D3 | 架构图、六条数据流向、表与 key 清单、一致性策略 | `docs/architecture.md` |
-| D4 | Trae 过程证据 | Trae 集成终端与提交记录已真实截图（截图时为 12 条，`docs/evidence/01-trae-terminal.png`）；GitHub 页面截图需本人推送后按 `docs/trae-evidence.md` 补 E2~E4 |
+| D4 | Trae 过程证据 | 已真实采集 Trae 集成终端提交记录（`docs/evidence/01-trae-terminal.png`）、GitHub 仓库首页（`02-github-repo.png`）与 Commits 列表（`03-github-commits.png`）；其余操作过程截图按 `docs/trae-evidence.md` 编号补齐 |
 
 完整的自动验收记录（终端输出与 JSON）见 `docs/test-results.md`、`docs/test-results.json`。
 

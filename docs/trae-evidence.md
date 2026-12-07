@@ -8,33 +8,21 @@
 | 编号 | 内容 | 文件 | 采集说明 |
 | --- | --- | --- | --- |
 | E1 | Trae 集成终端显示 chatroom 的提交记录（截图时为 12 条） | [01-trae-terminal.png](evidence/01-trae-terminal.png) | 2026-12-07 在本机 Trae CN 中真实截取；终端位于 `chatroom` 目录，执行 `git log --oneline -12`；截图后又追加了文档提交，当前提交数以 `git log` 为准 |
+| E2 | GitHub 仓库首页 | [02-github-repo.png](evidence/02-github-repo.png) | 2026-12-07 推送成功后在 Microsoft Edge 中真实截取；可见仓库名 `2024103051121-zwb-chatroom`、Public、`main` 分支、`docs/scripts/sql/src`、README |
+| E3 | GitHub Commits 提交列表 | [03-github-commits.png](evidence/03-github-commits.png) | 2026-12-07 真实截取 `commits/main`；可见 `docs:` / `fix:` / `feat:` 前缀提交，数量满足 ≥6 次要求 |
 
-> 说明：E1 是真实运行截图，未做内容拼接或修改；图中出现本机路径属于正常现象。
+> 说明：E1~E3 均为真实运行截图，未做内容拼接或修改；图中出现本机路径与浏览器标签页属于正常现象。
 
-## 00. GitHub 截图待办（需要本人推送后补）
+## 00. GitHub 推送记录（已完成）
 
-当前本地仓库 **尚未关联远程仓库**（`git remote -v` 输出为空），因此还没有可截取的 GitHub 页面。不能用 AI 生成或伪造 GitHub 页面，否则报告过程证据按 0 分处理。
+- 仓库地址：https://github.com/zwb123-spec/2024103051121-zwb-chatroom
+- 2026-12-07 已执行 `git push -u origin main`，输出 `* [new branch] main -> main`，并通过 `git ls-remote origin` 确认远程 `refs/heads/main` 与本地 HEAD 一致。
+- 本机因访问 GitHub 需要代理，仓库本地配置为 `http.proxy=http://127.0.0.1:10808`；该配置只写入 `.git/config`，不影响提交内容，换机时按自身网络环境调整。
+- E2、E3 已采集；E4（终端推送输出）可在答辩前于 Trae 终端再执行一次 `git push`（显示 `Everything up-to-date`）并截图为 `evidence/04-github-push.png`。
 
-先确认自己是否已有仓库：
+![GitHub 仓库首页](evidence/02-github-repo.png)
 
-1. 在本机打开 GitHub，点击右上角头像 → **Your repositories**，查找是否存在 `班级-学号-姓名-chatroom` 仓库；
-2. 或在项目根目录执行 `git remote -v`，有 `origin` 才说明已关联远程仓库。
-
-还没有仓库时，按 README 第 9 节执行：
-
-```bash
-git remote add origin https://github.com/<你的账号>/<班级-学号-姓名-chatroom>.git
-git branch -M main
-git push -u origin main
-```
-
-推送成功后补三张截图，放入 `docs/evidence/`：
-
-| 编号 | 内容 | 建议文件名 |
-| --- | --- | --- |
-| E2 | 仓库首页（能看到仓库名、README、目录） | `02-github-repo.png` |
-| E3 | 提交列表（Commits 页面，≥6 条提交） | `03-github-commits.png` |
-| E4 | 本地 `git remote -v` 与 `git push` 成功输出（终端截图即可） | `04-github-push.png` |
+![GitHub 提交列表](evidence/03-github-commits.png)
 
 
 ## 1. 环境搭建（4 课时）
@@ -67,7 +55,7 @@ git push -u origin main
 | 14 | 清空重建 | `rebuild_redis.py` 输出差异 0 |  |
 | 15 | 对账 | `reconcile.py` 输出差异 0 |  |
 | 16 | 源码管理 | Trae 源代码管理面板提交记录（≥6 次） | `evidence/01-trae-terminal.png`（终端提交记录已采集，源代码管理面板可再补一张） |
-| 17 | GitHub | 仓库首页、提交列表、最后一次推送截图 | 待推送后按第 00 节补 E2~E4 |
+| 17 | GitHub | 仓库首页、提交列表、最后一次推送截图 | `evidence/02-github-repo.png`、`evidence/03-github-commits.png`（E4 推送输出可选补） |
 
 ## 4. 答辩自述提纲（5 分钟）
 
