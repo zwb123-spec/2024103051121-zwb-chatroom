@@ -33,10 +33,10 @@
 
 | 编号 | 要求 | 完成情况 |
 | --- | --- | --- |
-| D1 | GitHub 仓库、README、.gitignore、≥6 次提交 | 本地 Git 仓库已生成 12 次有意义提交，README/.gitignore 齐全，待关联本人 GitHub 推送 |
+| D1 | GitHub 仓库、README、.gitignore、≥6 次提交 | 本地 Git 仓库已生成 10 次以上有意义提交，README/.gitignore 齐全，待关联本人 GitHub 推送 |
 | D2 | 建库建表脚本可直接执行 | `sql/schema.sql` + `scripts/init_db.py` |
 | D3 | 架构图、六条数据流向、表与 key 清单、一致性策略 | `docs/architecture.md` |
-| D4 | Trae 过程证据 | 截图清单见 `docs/trae-evidence.md`，需本人补齐截图 |
+| D4 | Trae 过程证据 | Trae 集成终端与提交记录已真实截图（截图时为 12 条，`docs/evidence/01-trae-terminal.png`）；GitHub 页面截图需本人推送后按 `docs/trae-evidence.md` 补 E2~E4 |
 
 完整的自动验收记录（终端输出与 JSON）见 `docs/test-results.md`、`docs/test-results.json`。
 

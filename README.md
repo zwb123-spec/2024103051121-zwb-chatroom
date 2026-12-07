@@ -187,11 +187,14 @@ python scripts/rebuild_redis.py
 
 - [ ] Trae 编辑器内项目目录与关键源码截图；
 - [ ] Trae 内置终端：创建 venv、安装依赖、`init_db.py`、`run.py` 启动截图；
+- [x] Trae 内置终端：`git log --oneline -12` 与提交记录（截图时为 12 次，已采集：[01-trae-terminal.png](docs/evidence/01-trae-terminal.png)）；
 - [ ] Trae 内置终端：`e2e_acceptance.py` 11/11 通过的截图；
 - [ ] Trae 源代码管理面板：提交记录（不少于 6 次）截图；
 - [ ] GitHub 仓库首页与提交列表截图；
 - [ ] 把报错交给 Trae AI 分析并修复的对话记录截图；
 - [ ] 答辩现场双窗口演示：两个昵称在线、发送消息、重复发送被拒、登出后在线人数减少。
+
+![Trae 集成终端与提交记录](docs/evidence/01-trae-terminal.png)
 
 ## 9. GitHub 交付要求
 
@@ -201,7 +204,7 @@ python scripts/rebuild_redis.py
 - 推送使用 GitHub 个人访问令牌（PAT），令牌不得写入仓库；
 - 已验证 `.gitignore` 忽略 `venv/`、`.env`、`__pycache__/`、日志与 `*.rdb`。
 
-本地仓库已初始化并包含 12 次有意义提交（不少于 6 次），只需关联远程仓库并推送：
+本地仓库已初始化并包含 10 次以上有意义提交（不少于 6 次），只需关联远程仓库并推送：
 
 ```bash
 # 先把提交作者改成本人信息（可选，但建议）
