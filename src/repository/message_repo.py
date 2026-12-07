@@ -10,6 +10,8 @@ def _to_datetime(ts_ms: int) -> datetime:
 
 
 class MessageRepository:
+    """封装 messages 权威表；全量历史与 Redis 热窗口重建都以此为准。"""
+
     def __init__(self, pool: MySQLPool) -> None:
         self._pool = pool
 

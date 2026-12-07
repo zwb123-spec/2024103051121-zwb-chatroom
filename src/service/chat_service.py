@@ -51,6 +51,10 @@ class ChatService:
         self._backfill_script = redis_client.register_script(_BACKFILL_LUA)
 
     def send(self, nickname: str, content: Optional[str]) -> Dict:
+        """限流后分配 seq，并原子写入 Redis 热窗口和待归档队列。
+
+        Redis 承担实时收发；MySQL 由归档线程异步写入，保存全量权威消息。
+        """
         text = (content or "").strip()
         if not text:
             raise ValidationError("消息内容不能为空")
@@ -108,6 +112,7 @@ class ChatService:
             return 0
 
     def _backfill(self) -> int:
+        """热窗口为空时从权威库回填；MySQL 故障只降级读取，不伪造历史数据。"""
         try:
             rows = self._messages.latest(self._settings.hot_window)
             self._status.mark_mysql_ok()

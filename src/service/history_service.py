@@ -26,6 +26,10 @@ class HistoryService:
         self._settings = settings
 
     def page(self, before_seq: Optional[int], limit: Optional[int] = None) -> Dict:
+        """按 seq 游标读取更早历史，多取一条判断是否还有下一页。
+
+        历史数据只认 MySQL；数据库故障时明确返回不可用，而不以 Redis 热窗口冒充全量历史。
+        """
         size = limit or self._settings.page_size
         if size < 1 or size > 100:
             raise ValidationError("limit 必须在 1~100 之间")

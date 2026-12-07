@@ -23,6 +23,8 @@ def _env_bool(name: str, default: bool) -> bool:
 
 @dataclass(frozen=True)
 class Settings:
+    """不可变运行参数；冻结配置可避免后台线程与请求读取到不同取值。"""
+
     # Flask
     app_host: str = "127.0.0.1"
     app_port: int = 5000
@@ -43,7 +45,7 @@ class Settings:
     redis_db: int = 0
     redis_password: str = ""
 
-    # 业务参数
+    # 业务参数：默认会话 30 分钟滑动过期、空闲 10 分钟离线、热窗口 200 条、同内容限流 120 秒
     session_ttl: int = 1800
     idle_timeout: int = 600
     hot_window: int = 200
@@ -58,6 +60,7 @@ class Settings:
 
 
 def load_settings() -> Settings:
+    """把环境变量转换为类型明确的配置对象，缺省值只在此处集中定义。"""
     return Settings(
         app_host=os.getenv("APP_HOST", "127.0.0.1"),
         app_port=_env_int("APP_PORT", 5000),

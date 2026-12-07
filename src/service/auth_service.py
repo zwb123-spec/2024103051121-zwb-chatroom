@@ -22,6 +22,7 @@ _NICKNAME_RE = re.compile(r"^[\w\-\u4e00-\u9fff]{1,32}$", re.UNICODE)
 
 
 def normalize_nickname(raw: Optional[str]) -> str:
+    """统一清理并校验昵称，避免非法身份进入实时层与权威库。"""
     nickname = (raw or "").strip()
     if not nickname:
         raise ValidationError("昵称不能为空")
@@ -166,6 +167,7 @@ class AuthService:
         return fixed
 
     def _persist_account(self, nickname: str) -> None:
+        """优先写 MySQL 权威账号；故障时保留 Redis 会话并登记后续补偿。"""
         try:
             self._accounts.upsert_login(nickname, datetime.now())
             self._redis.srem(keys.PENDING_ACCOUNTS, nickname)
@@ -179,6 +181,7 @@ class AuthService:
                 pass
 
     def _safe_db(self, action: Callable[[], None], scene: str) -> None:
+        """审计失败仅记录降级状态，不让非关键 MySQL 写入阻断登录或登出。"""
         try:
             action()
             self._status.mark_mysql_ok()

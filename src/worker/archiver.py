@@ -94,6 +94,7 @@ class Archiver:
     # ---------- 分布式锁 ----------
     @contextmanager
     def _locked(self, timeout: float = 15.0):
+        """用 SET NX EX 抢锁；释放前由 Lua 校验令牌，避免误删其他 Worker 的锁。"""
         deadline = time.time() + timeout
         while True:
             if self._redis.set(_LOCK_KEY, self._lock_token, nx=True, ex=30):
@@ -111,6 +112,7 @@ class Archiver:
 
     # ---------- 队列操作 ----------
     def _claim_batch(self) -> List[str]:
+        """优先处理残留；队列为空时以 RPOPLPUSH 原子认领，再读取本批消息。"""
         if self._redis.llen(keys.PROCESSING) == 0:
             # 非阻塞认领，等待新消息的工作交给主循环的短休眠，避免持锁阻塞
             item = self._redis.rpoplpush(keys.PENDING, keys.PROCESSING)
@@ -119,6 +121,7 @@ class Archiver:
         return self._redis.lrange(keys.PROCESSING, 0, self._settings.archive_batch - 1)
 
     def _archive_once(self, raw_batch: List[str]) -> int:
+        """先幂等落库再确认消费；失败保留 processing，重试由唯一键去重。"""
         messages = [json.loads(item) for item in raw_batch]
         self._messages.insert_batch(messages)
         # 落库成功才确认消费：从 processing 头部移除已处理条数

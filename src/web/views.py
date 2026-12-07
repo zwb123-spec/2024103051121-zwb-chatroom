@@ -84,6 +84,7 @@ def api_messages():
 @bp.post("/api/messages")
 @login_required
 def api_send_message():
+    """发送走 Redis 实时层，接口无需等待 MySQL 异步归档完成。"""
     container = get_container()
     data = request.get_json(silent=True) or {}
     content = data.get("content", request.form.get("content", ""))
@@ -109,6 +110,7 @@ def api_history():
 
 @bp.get("/healthz")
 def healthz():
+    """Redis 故障使实时服务不可用；MySQL 故障单独通过 degraded 暴露。"""
     container = get_container()
     try:
         redis_ok = bool(container.redis.ping())

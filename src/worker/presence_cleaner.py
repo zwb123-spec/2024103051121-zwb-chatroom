@@ -8,6 +8,8 @@ logger = logging.getLogger(__name__)
 
 
 class PresenceCleaner:
+    """周期清理 Redis 易失在线状态，避免异常断线用户长期残留。"""
+
     def __init__(self, presence: PresenceService, interval: int = 30) -> None:
         self._presence = presence
         self._interval = interval

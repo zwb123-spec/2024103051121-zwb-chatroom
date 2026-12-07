@@ -21,6 +21,8 @@ logger = logging.getLogger(__name__)
 
 
 class Container:
+    """统一持有 Redis 实时层、MySQL 权威持久层及其上层业务服务。"""
+
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
         self.redis = create_redis(settings)
@@ -45,6 +47,7 @@ class Container:
         self.account_repair = AccountRepairWorker(self.auth)
 
     def start_workers(self) -> None:
+        """统一启动归档、在线清理和账号补偿三个后台线程。"""
         self.archiver.start()
         self.presence_cleaner.start()
         self.account_repair.start()

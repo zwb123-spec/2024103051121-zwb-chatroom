@@ -12,6 +12,7 @@ from src.service.errors import FloodLimited, ServiceError
 
 
 def create_app(settings: Optional[Settings] = None) -> Flask:
+    """创建并装配 Flask 应用，让路由只通过容器访问业务服务。"""
     settings = settings or load_settings()
     base_dir = Path(__file__).resolve().parent
 

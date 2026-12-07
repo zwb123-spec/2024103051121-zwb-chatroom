@@ -22,6 +22,7 @@ class PresenceService:
         pipe.execute()
 
     def online_users(self) -> List[str]:
+        """读取前先剔除超时成员，避免把失去心跳的昵称继续展示为在线。"""
         self.cleanup()
         try:
             members = self._redis.smembers(keys.ONLINE)

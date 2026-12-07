@@ -24,6 +24,8 @@ def _row_to_message(row: Dict) -> Dict:
 
 
 class MaintenanceService:
+    """以 MySQL 权威数据重建 Redis，并用对账报告验证两层是否一致。"""
+
     def __init__(
         self,
         redis_client: redis.Redis,

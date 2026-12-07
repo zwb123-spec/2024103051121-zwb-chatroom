@@ -18,6 +18,8 @@ from src.config import Settings
 
 
 class MySQLPool:
+    """复用权威数据库连接，并把事务提交、回滚与连接归还集中管理。"""
+
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
         self._pool: "queue.LifoQueue[Connection]" = queue.LifoQueue(maxsize=settings.mysql_pool_size)
@@ -77,6 +79,7 @@ class MySQLPool:
 
     @contextmanager
     def connection(self) -> Iterator[Connection]:
+        """提供事务边界：正常退出提交，异常回滚，最后始终释放连接。"""
         conn = self._acquire()
         broken = False
         try:

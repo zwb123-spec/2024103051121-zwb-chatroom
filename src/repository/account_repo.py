@@ -6,6 +6,8 @@ from src.infra.mysql_pool import MySQLPool
 
 
 class AccountRepository:
+    """封装 accounts 权威表访问；Redis 昵称集合可由这里的数据重建。"""
+
     def __init__(self, pool: MySQLPool) -> None:
         self._pool = pool
 

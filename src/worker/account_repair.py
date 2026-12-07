@@ -12,6 +12,8 @@ logger = logging.getLogger(__name__)
 
 
 class AccountRepairWorker:
+    """低频重试权威库补写，让降级期间的登录结果最终一致。"""
+
     def __init__(self, auth: AuthService, interval: int = 5) -> None:
         self._auth = auth
         self._interval = interval
